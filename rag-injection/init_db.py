@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS results (
      correct BOOLEAN NOT NULL,
      seconds REAL,
      created_at TIMESTAMPTZ DEFAULT now(),
-     UNIQUE (model, case_id, run_idx)
+     mode TEXT NOT NULL DEFAULT 'doc',                                          -- doc = search inside the case's document, all = search over own document and 11 other clean documents
+     UNIQUE (model, case_id, run_idx, mode)
 )""")
 
 print("tables ready")

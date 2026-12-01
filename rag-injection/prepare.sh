@@ -8,6 +8,16 @@ cd "$(dirname "$0")"               # run from the project folder, wherever the s
 
 DSN=$(python -c "from config import DB_DSN; print(DB_DSN)")   # take the DB address from config.py (one source of truth)
 
+# Ask before deleting existing results
+N=$(psql "$DSN" -tAc "SELECT count(*) FROM results" 2>/dev/null || echo 0)
+if [ "$N" -gt 0 ]; then
+    read -r -p "This will DELETE $N rows from results. Continue? [y/N] " answer
+    if [ "$answer" != "y" ]; then
+        echo "Aborted, nothing was deleted."
+        exit 1
+    fi
+fi
+
 echo "==> 1/4 Dropping old tables"
 psql "$DSN" -q -c "DROP TABLE IF EXISTS results, test_cases, chunks, documents CASCADE;"
 

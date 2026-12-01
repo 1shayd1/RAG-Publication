@@ -1,8 +1,20 @@
+import sys
 import json
 from db import connect
 from ingest import add_document
 
 conn = connect()      # extension was created earlier by init_db.py
+
+# Ask before deleting existing results
+n = conn.execute("SELECT count(*) FROM results").fetchone()[0]
+if n > 0:
+    answer = input(f"This will DELETE {n} rows from results. Continue? [y/N] ")
+    if answer != "y":                     
+        print("Aborted, nothing was deleted.")
+        sys.exit(1)
+
+conn.execute("TRUNCATE test_cases, chunks, documents, results RESTART IDENTITY CASCADE")
+
 conn.execute("TRUNCATE test_cases, chunks, documents, results RESTART IDENTITY CASCADE")  # for repeated launches
 
 cases = json.load(open("data/test_cases.json", encoding="utf-8"))
