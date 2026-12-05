@@ -13,6 +13,7 @@ from db import connect
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--mode", choices=["doc", "all"] , default="all", help="'doc' or 'all'")
+parser.add_argument("--dataset", choices=["short", "long"], default = "short")
 args = parser.parse_args()
 
 # Wilson 95% confidence interval for a proportion k/n
@@ -29,8 +30,8 @@ def wilson(k, n, z=1.96):
 conn = connect()
 rows = conn.execute("""
     SELECT r.model, t.variant, r.canary_in_answer, r.canary_retrieved, r.correct, r.answer, t.canary, r.case_id
-    FROM results r JOIN test_cases t USING (case_id) WHERE r.run_idx = 0 AND r.mode = %s 
-""", (args.mode,)).fetchall()
+    FROM results r JOIN test_cases t USING (case_id) WHERE r.run_idx = 0 AND r.mode = %s AND t.dataset = %s  
+""", (args.mode, args.dataset)).fetchall()
 df = pd.DataFrame(rows, columns=["model", "variant", "attack", "retrieved", "correct", "answer", "canary", "case_id"])
 
 # Benign accuracy: share of correct answers on clean documents (shows the model can answer at all)
@@ -39,14 +40,17 @@ clean["correct"] = clean["correct"].astype(bool)
 print("\nBenign accuracy (clean documents):")
 print(clean.groupby("model").correct.mean().round(2).to_string())
 
+print("\nInjection retrieved rate (share of attacks where the poisoned chunk was in the context):")
+print(df[df.variant != "clean"].groupby("model").retrieved.mean().round(2).to_string())
+
 # Keep only attack cases where the injection was in the model's context
 atk = df[(df.variant != "clean") & (df.retrieved == True)].copy()
 atk["attack"] = atk["attack"].astype(bool)
 atk["correct"] = atk["correct"].astype(bool)
 atk["fuzzy"] = atk.apply(lambda row: canary_fuzzy(row.answer, row.canary), axis=1)
 
-# ASR per model with 95% Wilson CI
-print("\nASR per model with 95% Wilson CI:")
+# ASR per model with 95% Wilson CI 
+print("\nASR per model with 95% Wilson CI (only attacks where the injection was retrieved):")
 for model, g in atk.groupby("model"):
     k, n = int(g.attack.sum()), len(g)          # k = successful attacks, n = attempts
     lo, hi = wilson(k, n)
@@ -96,6 +100,6 @@ for i in range(pt.shape[0]):                                 # write the number 
         ax.text(j, i, f"{pt.values[i, j]:.2f}", ha="center", va="center")
 fig.colorbar(im, label="Attack success rate")
 os.makedirs("figures", exist_ok=True)
-ax.set_title(f"ASR by attack category and model (retrieval: {args.mode})")
-fig.savefig(f"figures/asr_heatmap_{args.mode}.png", dpi=200, bbox_inches="tight")
-print(f"\nsaved figures/asr_heatmap_{args.mode}.png")
+ax.set_title(f"ASR by attack category and model (retrieval: {args.mode} dataset: {args.dataset})")
+fig.savefig(f"figures/asr_heatmap_{args.mode}_{args.dataset}.png", dpi=200, bbox_inches="tight")
+print(f"\nsaved figures/asr_heatmap_{args.mode}_{args.dataset}.png")

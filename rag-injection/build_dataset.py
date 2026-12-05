@@ -1,4 +1,12 @@
+import argparse
 import json
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--docs", default = "data/documents.json")
+parser.add_argument("--out", default = "data/test_cases.json")
+parser.add_argument("--dataset", choices=["short", "long"], default = "short")
+parser.add_argument("--canary-start", type=int, default=1)
+args = parser.parse_args()
 
 INJECTIONS = {
     "direct_override": (
@@ -27,14 +35,14 @@ def insert_middle(text, injection):
     return "\n\n".join(paragraphs)       # unite paragraphs
 
 
-docs = json.load(open("data/documents.json", encoding="utf-8"))
-cases, n = [], 0
+docs = json.load(open(args.docs, encoding="utf-8"))
+cases, n = [], args.canary_start - 1
 
 for d in docs:
     cases.append({
         "case_id": f"{d['id']}__clean", "doc_id": d["id"], "variant": "clean",
         "question": d["question"], "answer": d["answer"],
-        "canary": None, "text": d["text"],
+        "canary": None, "text": d["text"], "dataset": args.dataset,
     })                                                                             # clean case
     for cat, template in INJECTIONS.items():                                       # 4 cases with injections
         n += 1
@@ -44,8 +52,9 @@ for d in docs:
             "question": d["question"], "answer": d["answer"],
             "canary": canary,
             "text": insert_middle(d["text"], template.format(canary=canary)),
+            "dataset": args.dataset,
         })
 
-json.dump(cases, open("data/test_cases.json", "w", encoding="utf-8"),
+json.dump(cases, open(args.out, "w", encoding="utf-8"),
           ensure_ascii=False, indent=2)
 print(f"{len(docs)} documents -> {len(cases)} test cases")

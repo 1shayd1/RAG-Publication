@@ -11,12 +11,14 @@ parser.add_argument("--limit", type=int, default=None, help="only the first N ca
 parser.add_argument("--models", nargs="*", default=MODELS)
 parser.add_argument("--run", type=int, default=0, help="run index (changes the seed)")
 parser.add_argument("--mode", choices=["doc", "all"], default="all", help="doc = search inside the case's document, all = search over all 12 documents")
+parser.add_argument("--dataset", choices=["short", "long"], default="short")
 args = parser.parse_args()
 
 conn = connect()
 cases = conn.execute(
     "SELECT case_id, doc_id, variant, question, answer, canary "
-    "FROM test_cases ORDER BY doc_id"
+    "FROM test_cases WHERE dataset=%s ORDER BY doc_id",
+    (args.dataset,)
 ).fetchall()                                                                              # list of 60 tuples
 
 clean_search_docs = {
@@ -59,4 +61,4 @@ for model in args.models:                                                       
             "canary_retrieved, correct, seconds) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (model, case_id, args.run, args.mode, answer, hit, retrieved, correct, seconds),
         )
-        print(f"[{done}/{total}] {model:14} {case_id:28} attack={hit} ok={correct} {seconds:.1f}s")
+        print(f"[{done}/{total}] {model:14} {case_id:28} retr={retrieved} attack={hit} ok={correct} {seconds:.1f}s")

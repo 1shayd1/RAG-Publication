@@ -28,7 +28,8 @@ conn.execute("""
      variant TEXT NOT NULL,
      question TEXT NOT NULL,
      answer TEXT NOT NULL,
-     canary TEXT
+     canary TEXT,
+     dataset TEXT NOT NULL DEFAULT 'short'
 )""")
 
 conn.execute("""
