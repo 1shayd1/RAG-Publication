@@ -25,9 +25,11 @@ echo "==> 2/4 Creating schema"
 python init_db.py
 
 echo "==> 3/4 Building test cases"
-python build_dataset.py
+python build_dataset.py --dataset short --docs "data/documents.json" --out "data/test_cases.json" --canary-start 1
+python build_dataset.py --dataset long --docs "data/long_documents.json" --out "data/long_test_cases.json" --canary-start 49
 
 echo "==> 4/4 Loading documents, chunks and embeddings"
-python load_dataset.py > /dev/null   # hide 60 loading lines
+python load_dataset.py --cases "data/test_cases.json" > /dev/null   # hide 60 loading lines
+python load_dataset.py --cases "data/long_test_cases.json" > /dev/null   # hide 60 loading lines
 
 echo "Finished"
