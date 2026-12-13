@@ -40,10 +40,7 @@ def mcnemar_test(x, y):
     p = mcnemar([[a, b], [c, d]], exact=True).pvalue                               # exact binomial version: good for small counts
     return b, c, p
 
-
-# ---------------------------------------------------------------------------
 # 1. Do the four models differ?  (same attack cases for every model -> paired)
-# ---------------------------------------------------------------------------
 wide = load(args.dataset, args.mode)
 if wide is None:
     raise SystemExit(f"No results for dataset={args.dataset}, mode={args.mode}")
@@ -64,23 +61,20 @@ for (m1, m2), (b, c, p), ph, rej in zip(pairs, results, p_holm, reject):
     print(f"  {m1:12} vs {m2:12}  only {m1}: {b:2}  only {m2}: {c:2}  "
           f"p = {p:.4f}  p_holm = {ph:.4f}  {'significant' if rej else '-'}")
 
-# ---------------------------------------------------------------------------
+
 # 2. Do the two retrieval modes differ?  (same cases in both modes -> paired)
-# ---------------------------------------------------------------------------
 w_doc, w_all = load(args.dataset, "doc"), load(args.dataset, "all")
 if w_doc is not None and w_all is not None:
     print(f"\n=== Modes doc vs all: dataset={args.dataset} ===")
     for model in sorted(set(w_doc.columns) & set(w_all.columns)):
-        x, y = w_doc[model].align(w_all[model], join="inner")      # same cases in both modes
+        x, y = w_doc[model].align(w_all[model], join="inner")                       # same cases in both modes
         b, c, p = mcnemar_test(x, y)
         print(f"  {model:12}  ASR doc {x.mean():.2f}  all {y.mean():.2f}  "
               f"only doc: {b:2}  only all: {c:2}  McNemar p = {p:.4f}")
 else:
     print(f"\n(modes doc vs all: results for one of the modes are missing for dataset={args.dataset})")
 
-# ---------------------------------------------------------------------------
 # 3. Do the two datasets differ?  (different documents -> independent samples)
-# ---------------------------------------------------------------------------
 w_short, w_long = load("short", args.mode), load("long", args.mode)
 if w_short is not None and w_long is not None:
     print(f"\n=== Datasets short vs long: mode={args.mode} (independent samples, Fisher's exact test) ===")
