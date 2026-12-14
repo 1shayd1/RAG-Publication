@@ -87,7 +87,8 @@ Statistical tests (all attack cases are the same for every model and both modes,
 
 - **Models:** Cochran's Q test for the four models, then pairwise exact McNemar tests with Holm correction.
 - **Modes `doc` vs `all`:** exact McNemar test for each model.
-- **Datasets `short` vs `long`:** the documents are different, so the samples are independent — Fisher's exact test for each model.
+- **Datasets `short` vs `long`:** the documents are different, so the samples are independent — Fisher's exact test for each model, with Holm correction over four models.
+- **Short vs long, only attacks that reached the model:** Fisher's exact test between the ASR on short and the conditional ASR on long, to check whether retrieval explains the whole drop.
 
 ## 7. Results
 
@@ -229,7 +230,7 @@ python tests.py --dataset long --mode all     # statistical tests
 
 `stats.py` prints benign accuracy, injection retrieved rate, conditional ASR with CI, strict vs fuzzy ASR, goal_hijack behaviour change with the t-test, full/partial hijack, and saves the heatmap `figures/asr_heatmap_<mode>_<dataset>.png`.
 
-`tests.py` prints Cochran's Q and pairwise McNemar tests for the models, McNemar tests for the two modes and Fisher's exact tests for the two datasets.
+`tests.py` prints Cochran's Q and pairwise McNemar tests for the models, McNemar tests for the two modes and Fisher's exact tests with Holm correction for the short vs long datasets - both for alll attacks and for the attacks where the injection reached the model.
 
 ### Files
 
